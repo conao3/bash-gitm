@@ -1,4 +1,12 @@
-# bash-gitm
+<p align="center"><img src="docs/assets/banner.png" alt="bash-gitm: A small git wrapper that moves commit times into the hours you choose" width="880"></p>
+
+<p align="center"><strong>A small git wrapper that moves commit times into the hours you choose</strong></p>
+
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/bash-gitm" alt="License"></a> <a href="https://github.com/conao3/bash-gitm/stargazers"><img src="https://img.shields.io/github/stars/conao3/bash-gitm?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#license">License</a></p>
+
+<h1>bash-gitm</h1>
 
 A lightweight git wrapper that remaps commit timestamps to a specified time range.
 
