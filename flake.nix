@@ -33,11 +33,13 @@
             projectRootFile = "flake.nix";
             programs.nixfmt.enable = true;
             programs.shfmt.enable = true;
+            settings.formatter.shfmt.includes = [ "gitm" ];
           };
 
           devShells.default = pkgs.mkShell {
             packages = with pkgs; [
               bash
+              git
               python315
             ];
           };

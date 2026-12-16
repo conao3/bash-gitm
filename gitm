@@ -1,73 +1,127 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-set -euo pipefail -o posix
+set -euo pipefail
 
-function die() {
-    cat - >&2
-    exit 1
-}
-
-usage=$(cat <<EOF
-Usage: gitm [<options>] -- <git command> [<git command options>]
+usage='Usage: gitm [options] -- <git command> [git options]
+       gitm [options] --dry-run
 
 Options:
-    -h, --help      Show this help message and exit.
-    -s, --split     The split hour.  Like \`9\`
-    -t, --to        The target hour range.  Like \`21-30\`
-EOF
-)
+  -h, --help        Show this help and exit.
+  -s, --split HOUR  Start of the 24-hour window (0-23). Required.
+  -t, --to RANGE    Inclusive target hour range (0-47), e.g. 21-30. Required.
+      --at TIME     Use an ISO 8601 timestamp with an offset instead of now.
+      --dry-run     Print the mapped timestamp without running Git.'
 
-function parse() {
-    args=()
-    split=''
-    to=''
-
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            -h|--help) echo "${usage}"; exit 0 ;;
-            -s|--split) split="$2"; shift ;;
-            -t|--to) to="$2"; shift ;;
-            --) shift; args=("$@"); break ;;
-            *) printf "Illigal argument: %s\n%s\n" "$1" "${usage}" | die ;;
-        esac
-        shift
-    done
-
-    if [[ -z "${split}" ]]; then
-        printf "Error: -s, --split argument is required.\n%s\n" "${usage}" | die
-    fi
-    if [[ -z "${to}" ]]; then
-        printf "Error: -t, --to argument is required.\n%s\n" "${usage}" | die
-    fi
+die() {
+  printf 'gitm: %s\nTry "gitm --help" for usage.\n' "$1" >&2
+  exit 1
 }
 
-parse "$@"
-set -- "${args[@]}"
+split=
+to=
+at=
+dry_run=false
+git_args=()
 
-py_program=$(cat <<EOF
+while (($#)); do
+  case "$1" in
+  -h | --help)
+    printf '%s\n' "$usage"
+    exit 0
+    ;;
+  -s | --split | -t | --to | --at)
+    if (($# < 2)) || [[ $2 == -* || -z $2 ]]; then
+      die "$1 requires a value."
+    fi
+    case "$1" in
+    -s | --split) split=$2 ;;
+    -t | --to) to=$2 ;;
+    --at) at=$2 ;;
+    esac
+    shift 2
+    ;;
+  --dry-run)
+    dry_run=true
+    shift
+    ;;
+  --)
+    shift
+    git_args=("$@")
+    break
+    ;;
+  *)
+    die "unknown option: $1"
+    ;;
+  esac
+done
+
+[[ -n $split ]] || die '-s, --split is required.'
+[[ -n $to ]] || die '-t, --to is required.'
+if [[ $dry_run == false ]] && ((${#git_args[@]} == 0)); then
+  die 'a Git command is required after --.'
+fi
+
+timestamp=$(python3 - "$split" "$to" "$at" <<'PY'
 import datetime as dt
+import re
+import sys
 
-s = ${split}
-t1, t2 = [int(elm) for elm in '${to}'.split('-')]
 
-s_duration = 24
-t_duration = t2 - t1 + 1
+def fail(message):
+    sys.exit(f"gitm: {message}")
 
-c_dt = dt.datetime.now().astimezone()
-c1 = c_dt.hour + c_dt.minute / 60 + c_dt.second / 3600
-c2 = (c1 - s + s_duration) / s_duration
 
-m2 = c2
-m1 = t_duration * (m2 % 1) + t1 + (m2 // 1 - 1) * 24
-m_dt = dt.datetime(c_dt.year, c_dt.month, c_dt.day).astimezone() + dt.timedelta(hours=m1)
+split, target_range, at = sys.argv[1:]
+if not re.fullmatch(r"[0-9]{1,2}", split) or int(split) > 23:
+    fail("--split must be an hour from 0 to 23.")
+split = int(split)
 
-print(m_dt.replace(microsecond=0).isoformat())
+match = re.fullmatch(r"([0-9]{1,2})-([0-9]{1,2})", target_range)
+if not match:
+    fail("--to must be an inclusive START-END hour range.")
+first, last = map(int, match.groups())
+if not first <= last <= 47:
+    fail("--to endpoints must be in ascending order and between 0 and 47.")
 
-EOF
+if at:
+    try:
+        # datetime.fromisoformat did not accept a Z suffix before Python 3.11.
+        reference = dt.datetime.fromisoformat(
+            at[:-1] + "+00:00" if at.endswith("Z") else at
+        )
+    except ValueError:
+        fail("--at must be an ISO 8601 date and time with a UTC offset.")
+    if reference.utcoffset() is None:
+        fail("--at must be an ISO 8601 date and time with a UTC offset.")
+
+try:
+    now = reference.astimezone().replace(tzinfo=None) if at else dt.datetime.now()
+    start = dt.datetime.combine(now.date(), dt.time(hour=split))
+    if now < start:
+        start -= dt.timedelta(days=1)
+
+    elapsed = (now - start) // dt.timedelta(seconds=1)
+    mapped_seconds = elapsed * (last - first + 1) // 24
+    target = dt.datetime.combine(start.date(), dt.time())
+    target += dt.timedelta(hours=first, seconds=mapped_seconds)
+
+    # Resolve the offset at the target, not at midnight or the reference time.
+    # The default fold selects the earlier occurrence of a repeated hour and
+    # normalizes a nonexistent local time forward by the clock change.
+    mapped_utc = dt.datetime.fromtimestamp(target.timestamp(), dt.timezone.utc)
+    mapped = mapped_utc.astimezone()
+    # Git stores offsets in minutes. Keep the instant if the offset cannot fit.
+    if mapped.utcoffset() % dt.timedelta(minutes=1):
+        mapped = mapped_utc
+except (OverflowError, OSError, ValueError):
+    fail("the mapped timestamp is outside the supported date range.")
+
+print(mapped.isoformat())
+PY
 )
 
-datetime=$(python3 -c "${py_program}")
-
-set -x
-
-GIT_AUTHOR_DATE=${datetime} GIT_COMMITTER_DATE=${datetime} exec git "$@"
+if [[ $dry_run == true ]]; then
+  printf '%s\n' "$timestamp"
+else
+  GIT_AUTHOR_DATE="$timestamp" GIT_COMMITTER_DATE="$timestamp" exec git "${git_args[@]}"
+fi
