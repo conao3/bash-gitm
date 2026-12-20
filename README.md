@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/banner.png" alt="bash-gitm: A small git wrapper that moves commit times into the hours you choose" width="880"></p>
+<p align="center"><img src="docs/assets/banner.png" alt="gitm: A small git wrapper that moves commit times into the hours you choose" width="880"></p>
 
 <p align="center"><strong>A small git wrapper that moves commit times into the hours you choose</strong></p>
 
@@ -6,7 +6,7 @@
 
 <p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#license">License</a></p>
 
-<h1>bash-gitm</h1>
+<h1>gitm</h1>
 
 A lightweight Git wrapper that sets the author and committer dates for new
 commits. It does not rewrite existing commits.
