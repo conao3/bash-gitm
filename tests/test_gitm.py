@@ -165,6 +165,17 @@ class GitmTests(unittest.TestCase):
         )
         self.assertEqual(self.assert_success(result), "2026-11-01T01:30:00-04:00\n")
 
+    def test_working_directory_modules_are_not_imported(self):
+        for name in ("datetime", "re", "types"):
+            (self.cwd / f"{name}.py").write_text(
+                'raise SystemExit("imported from the working directory")\n',
+                encoding="utf-8",
+            )
+        result = self.gitm(
+            "-s", "9", "-t", "21-30", "--at", "2026-02-01T21:00:00Z", "--dry-run"
+        )
+        self.assertEqual(self.assert_success(result), "2026-02-02T02:00:00+00:00\n")
+
     def test_dry_run_skips_git_even_when_command_is_present(self):
         fake_git = self.cwd / "git"
         fake_git.write_text("#!/usr/bin/env bash\nexit 99\n", encoding="utf-8")

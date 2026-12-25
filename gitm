@@ -61,7 +61,7 @@ if [[ $dry_run == false ]] && ((${#git_args[@]} == 0)); then
   die 'a Git command is required after --.'
 fi
 
-timestamp=$(python3 - "$split" "$to" "$at" <<'PY'
+timestamp=$(python3 -I - "$split" "$to" "$at" <<'PY'
 import datetime as dt
 import re
 import sys
