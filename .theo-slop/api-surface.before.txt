@@ -1,0 +1,21 @@
+Usage: gitm [options] -- <git command> [git options]
+       gitm [options] --dry-run
+
+Options:
+  -h, --help        Show this help and exit.
+  -s, --split HOUR  Start of the 24-hour window (0-23). Required.
+  -t, --to RANGE    Inclusive target hour range (0-47), e.g. 21-30. Required.
+      --at TIME     Use an ISO 8601 timestamp with an offset instead of now.
+      --dry-run     Print the mapped timestamp without running Git.
+
+Local wall time uses TZ or the system timezone. The default reference is now.
+The split starts a 24-hour window. Target hours count from its start date's
+midnight. Scale proportionally, then floor to seconds. Gaps move forward by
+the clock change and folds use the earlier instant. Subminute offsets use UTC.
+
+Help and dry run exit 0 with stdout. Invalid usage exits 1 with stderr.
+Dry run ignores any Git command. Otherwise exec git with all arguments after
+-- unchanged and both GIT_AUTHOR_DATE and GIT_COMMITTER_DATE set to the
+mapped ISO timestamp. Git's exit status passes through.
+
+Nix packages.default provides gitm. Make targets are all, test and fmt.

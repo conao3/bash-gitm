@@ -1,0 +1,60 @@
+{
+  "base": "38c020f71aabc60b5499fbe4fc3271daf33ce78b",
+  "environment": "Codex Cloud VM, Bash 5.2.37, Python 3.12.14, Git 2.56.1",
+  "command": "make test",
+  "clock": "perf_counter_ns around subprocess.run with captured output",
+  "runs": [
+    {
+      "wall_ns": 833979896,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 723555135,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 741958283,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 837310499,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 806083558,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 867561241,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 650929884,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 738730786,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 812655312,
+      "exit_code": 0,
+      "tests": 17
+    },
+    {
+      "wall_ns": 1050738937,
+      "exit_code": 0,
+      "tests": 17
+    }
+  ],
+  "median_wall_ns": 809369435.0,
+  "failed_runs": 0
+}
